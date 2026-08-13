@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내부지침 검색 도구</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&family=Roboto+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F5EF;
+    --paper-dim:#EFEBE1;
+    --ink:#1B2A4A;
+    --ink-soft:#3C4A68;
+    --slate:#5B6B82;
+    --line:#D9D2C1;
+    --card:#FFFFFF;
+    --stamp:#A7332E;
+    --stamp-soft:#F1DEDB;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(27,42,74,0.04) 1px, transparent 0);
+    background-size:22px 22px;
+    color:var(--ink);
+    font-family:'Noto Sans KR', sans-serif;
+    min-height:100vh;
+    padding:32px 16px 64px;
+  }
+
+  .sheet{
+    max-width:720px;
+    margin:0 auto;
+  }
+
+  .letterhead{
+    border-bottom:3px double var(--ink);
+    padding-bottom:18px;
+    margin-bottom:28px;
+    position:relative;
+  }
+  .letterhead .eyebrow{
+    font-family:'Roboto Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--stamp);
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .letterhead h1{
+    font-family:'Noto Serif KR', serif;
+    font-weight:700;
+    font-size:clamp(24px, 5vw, 32px);
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .letterhead .sub{
+    font-size:13px;
+    color:var(--slate);
+    margin-top:6px;
+  }
+  .seal{
+    position:absolute;
+    right:0;
+    top:0;
+    width:56px;
+    height:56px;
+    border:2px solid var(--stamp);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transform:rotate(-8deg);
+    opacity:0.85;
+  }
+  .seal span{
+    font-family:'Noto Serif KR', serif;
+    font-weight:700;
+    font-size:11px;
+    color:var(--stamp);
+    line-height:1.1;
+    text-align:center;
+  }
+
+  .search-box{
+    display:flex;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  #query{
+    flex:1;
+    padding:13px 16px;
+    font-size:15px;
+    font-family:'Noto Sans KR', sans-serif;
+    border:1.5px solid var(--ink);
+    border-radius:2px;
+    background:var(--card);
+    color:var(--ink);
+    outline:none;
+  }
+  #query:focus{
+    border-color:var(--stamp);
+    box-shadow:0 0 0 3px var(--stamp-soft);
+  }
+  #searchBtn{
+    padding:13px 20px;
+    font-size:15px;
+    font-weight:700;
+    font-family:'Noto Sans KR', sans-serif;
+    background:var(--ink);
+    color:var(--paper);
+    border:1.5px solid var(--ink);
+    border-radius:2px;
+    cursor:pointer;
+    transition:background 0.15s ease;
+    white-space:nowrap;
+  }
+  #searchBtn:hover{ background:var(--stamp); border-color:var(--stamp); }
+  #searchBtn:focus-visible, #query:focus-visible{
+    outline:2px solid var(--stamp);
+    outline-offset:2px;
+  }
+
+  .hint{
+    font-size:12px;
+    color:var(--slate);
+    margin-bottom:26px;
+  }
+
+  .result-meta{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    padding-bottom:8px;
+    margin-bottom:16px;
+  }
+  .result-meta .count{
+    font-family:'Roboto Mono', monospace;
+    font-size:13px;
+    font-weight:600;
+    color:var(--ink-soft);
+  }
+  .result-meta .count b{
+    color:var(--stamp);
+    font-size:15px;
+  }
+
+  #results{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:4px solid var(--ink);
+    border-radius:3px;
+    padding:16px 18px;
+    animation:rise 0.28s ease both;
+  }
+  .card.recent{ border-left-color:var(--stamp); }
+
+  @keyframes rise{
+    from{opacity:0; transform:translateY(6px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:12px;
+    margin-bottom:8px;
+  }
+  .card h3{
+    font-family:'Noto Serif KR', serif;
+    font-size:16.5px;
+    font-weight:700;
+    margin:0;
+    color:var(--ink);
+  }
+  .card .num{
+    font-family:'Roboto Mono', monospace;
+    font-size:11.5px;
+    color:var(--stamp);
+    background:var(--stamp-soft);
+    padding:3px 8px;
+    border-radius:10px;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .card-info{
+    display:flex;
+    gap:16px;
+    flex-wrap:wrap;
+    font-size:12.5px;
+    color:var(--slate);
+  }
+  .card-info .item b{
+    color:var(--ink-soft);
+    font-weight:600;
+  }
+  .card-kw{
+    margin-top:10px;
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .card-kw span{
+    font-size:11px;
+    color:var(--ink-soft);
+    background:var(--paper-dim);
+    border:1px solid var(--line);
+    padding:2px 8px;
+    border-radius:9px;
+  }
+  .card-kw span.hit{
+    background:var(--ink);
+    color:var(--paper);
+    border-color:var(--ink);
+  }
+
+  .empty{
+    text-align:center;
+    padding:48px 16px;
+    color:var(--slate);
+    font-size:14px;
+    border:1px dashed var(--line);
+    border-radius:3px;
+    background:var(--card);
+  }
+  .empty .mark{
+    font-family:'Noto Serif KR', serif;
+    font-size:15px;
+    color:var(--ink-soft);
+    display:block;
+    margin-bottom:6px;
+  }
+
+  .idle{
+    text-align:center;
+    padding:40px 16px;
+    color:var(--slate);
+    font-size:13px;
+  }
+
+  @media (max-width:400px){
+    .letterhead h1{ font-size:22px; }
+    .seal{ width:44px; height:44px; }
+    .seal span{ font-size:9px; }
+    .search-box{ flex-direction:column; }
+    #searchBtn{ width:100%; }
+    .card-top{ flex-direction:column; }
+    .card .num{ align-self:flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="letterhead">
+    <div class="eyebrow">내부 행정지침 통합 조회</div>
+    <h1>내부지침 검색 도구</h1>
+    <div class="sub">지침명 또는 키워드로 담당부서·개정일을 즉시 확인합니다</div>
+    <div class="seal"><span>조회<br>전용</span></div>
+  </div>
+
+  <div class="search-box">
+    <input type="text" id="query" placeholder="예: 계약, 휴가, 정보보안" autocomplete="off" aria-label="검색어 입력">
+    <button id="searchBtn" type="button">검색</button>
+  </div>
+  <div class="hint">지침명 또는 키워드에 포함된 부분 문자열을 검색합니다.</div>
+
+  <div id="resultMetaWrap" style="display:none;">
+    <div class="result-meta">
+      <span>검색어: <b id="shownQuery" style="color:var(--ink); font-weight:700;"></b></span>
+      <span class="count">검색 결과 <b id="countNum">0</b>건</span>
+    </div>
+  </div>
+
+  <div id="results">
+    <div class="idle">검색어를 입력하고 <b>검색</b>을 눌러 지침을 찾아보세요.</div>
+  </div>
+</div>
+
+<script>
+const GUIDELINES = [
+  {"지침명":"공무국외출장 심사 지침","지침번호":"지침 제2024-07호","담당부서":"총무과","최종개정일":"2024-05-20","키워드":["국외여행","심사위원회","여비"]},
+  {"지침명":"정보보안 업무지침","지침번호":"지침 제2023-15호","담당부서":"정보통신과","최종개정일":"2023-11-02","키워드":["정보시스템","접근권한","패스워드"]},
+  {"지침명":"개인정보 보호지침","지침번호":"지침 제2025-03호","담당부서":"정보통신과","최종개정일":"2025-02-14","키워드":["보안","영상정보","수집이용"]},
+  {"지침명":"복무관리 세부지침","지침번호":"지침 제2025-11호","담당부서":"인사과","최종개정일":"2025-06-30","키워드":["근태","유연근무","휴가"]},
+  {"지침명":"수의계약 운영 지침","지침번호":"지침 제2024-02호","담당부서":"재무과","최종개정일":"2024-01-15","키워드":["견적서","계약심사","소액계약"]},
+  {"지침명":"업무추진비 집행 지침","지침번호":"지침 제2023-08호","담당부서":"기획예산과","최종개정일":"2023-06-19","키워드":["증빙서류","카드사용","간담회"]},
+  {"지침명":"기록물 관리 지침","지침번호":"지침 제2022-14호","담당부서":"총무과","최종개정일":"2022-10-05","키워드":["문서등록","이관","폐기"]},
+  {"지침명":"민원 처리 표준 지침","지침번호":"지침 제2025-01호","담당부서":"민원여권과","최종개정일":"2025-01-10","키워드":["처리기한","이의신청","고충"]},
+  {"지침명":"정보공개 운영 지침","지침번호":"지침 제2024-13호","담당부서":"홍보담당관","최종개정일":"2024-09-11","키워드":["공개청구","비공개대상","수수료"]},
+  {"지침명":"보조금 관리 지침","지침번호":"지침 제2023-05호","담당부서":"기획예산과","최종개정일":"2023-04-03","키워드":["교부","정산","반납"]},
+  {"지침명":"공용차량 운영 지침","지침번호":"지침 제2022-09호","담당부서":"총무과","최종개정일":"2022-07-18","키워드":["배차","운행일지","유류비"]},
+  {"지침명":"청사 방호 관리 지침","지침번호":"지침 제2024-16호","담당부서":"안전총괄과","최종개정일":"2024-11-25","키워드":["출입통제","방문증","야간경비"]},
+  {"지침명":"직장 내 괴롭힘 예방 지침","지침번호":"지침 제2025-06호","담당부서":"인사과","최종개정일":"2025-03-21","키워드":["신고절차","피해자보호","조사위원회"]},
+  {"지침명":"성희롱·성폭력 예방 지침","지침번호":"지침 제2024-10호","담당부서":"인사과","최종개정일":"2024-07-08","키워드":["고충상담원","2차피해방지","예방교육"]},
+  {"지침명":"적극행정 운영 지침","지침번호":"지침 제2023-12호","담당부서":"감사담당관","최종개정일":"2023-09-14","키워드":["면책","사전컨설팅","우수공무원"]},
+  {"지침명":"공익신고 처리 지침","지침번호":"지침 제2022-17호","담당부서":"감사담당관","최종개정일":"2022-12-01","키워드":["신고자보호","포상","접수처리"]},
+  {"지침명":"일상감사 운영 지침","지침번호":"지침 제2024-04호","담당부서":"감사담당관","최종개정일":"2024-03-06","키워드":["계약심사","감사의견","재무감사"]},
+  {"지침명":"예산 편성·집행 지침","지침번호":"지침 제2025-02호","담당부서":"기획예산과","최종개정일":"2025-01-28","키워드":["세출예산","이월","전용"]},
+  {"지침명":"물품 관리 지침","지침번호":"지침 제2023-03호","담당부서":"회계과","최종개정일":"2023-02-27","키워드":["재물조사","불용처리","물품대장"]},
+  {"지침명":"계약사무 처리 지침","지침번호":"지침 제2024-01호","담당부서":"재무과","최종개정일":"2024-01-05","키워드":["입찰공고","낙찰자결정","계약보증금"]},
+  {"지침명":"홈페이지 운영 지침","지침번호":"지침 제2022-11호","담당부서":"홍보담당관","최종개정일":"2022-08-22","키워드":["게시물관리","웹접근성","콘텐츠"]},
+  {"지침명":"자원봉사자 운영 지침","지침번호":"지침 제2023-16호","담당부서":"복지정책과","최종개정일":"2023-11-20","키워드":["위촉","활동수당","교육"]},
+  {"지침명":"재난 대응 매뉴얼 운영 지침","지침번호":"지침 제2025-08호","담당부서":"안전총괄과","최종개정일":"2025-04-17","키워드":["비상연락망","상황보고","대피"]},
+  {"지침명":"드론 운용 관리 지침","지침번호":"지침 제2024-18호","담당부서":"도시계획과","최종개정일":"2024-12-09","키워드":["비행승인","촬영허가","조종자격"]},
+  {"지침명":"스마트워크 운영 지침","지침번호":"지침 제2025-09호","담당부서":"정보통신과","최종개정일":"2025-05-12","키워드":["재택근무","원격접속","협업도구"]},
+  {"지침명":"회의비 집행 기준 지침","지침번호":"지침 제2022-06호","담당부서":"기획예산과","최종개정일":"2022-05-16","키워드":["참석수당","다과비","회의록"]},
+  {"지침명":"공유재산 관리 지침","지침번호":"지침 제2023-10호","담당부서":"회계과","최종개정일":"2023-08-07","키워드":["대부","사용허가","변상금"]},
+  {"지침명":"옥외광고물 관리 지침","지침번호":"지침 제2024-12호","담당부서":"도시계획과","최종개정일":"2024-08-26","키워드":["허가신청","안전점검","철거"]},
+  {"지침명":"환경미화 용역 관리 지침","지침번호":"지침 제2022-13호","담당부서":"환경위생과","최종개정일":"2022-09-30","키워드":["근로조건","작업안전","성과평가"]},
+  {"지침명":"사회적기업 지원 지침","지침번호":"지침 제2025-05호","담당부서":"일자리경제과","최종개정일":"2025-03-03","키워드":["인건비지원","판로개척","사후관리"]}
+];
+
+const queryInput = document.getElementById('query');
+const searchBtn = document.getElementById('searchBtn');
+const resultsEl = document.getElementById('results');
+const metaWrap = document.getElementById('resultMetaWrap');
+const shownQueryEl = document.getElementById('shownQuery');
+const countNumEl = document.getElementById('countNum');
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function highlight(text, term){
+  if(!term) return escapeHtml(text);
+  const idx = text.toLowerCase().indexOf(term.toLowerCase());
+  if(idx === -1) return escapeHtml(text);
+  return escapeHtml(text.slice(0, idx))
+    + '<mark style="background:none;color:var(--stamp);font-weight:700;">'
+    + escapeHtml(text.slice(idx, idx + term.length))
+    + '</mark>'
+    + escapeHtml(text.slice(idx + term.length));
+}
+
+function runSearch(){
+  const raw = queryInput.value.trim();
+
+  if(raw === ''){
+    metaWrap.style.display = 'none';
+    resultsEl.innerHTML = '<div class="idle">검색어를 입력하고 <b>검색</b>을 눌러 지침을 찾아보세요.</div>';
+    return;
+  }
+
+  const term = raw.toLowerCase();
+
+  let matches = GUIDELINES.filter(g =>
+    g['지침명'].toLowerCase().includes(term) ||
+    g['키워드'].some(k => k.toLowerCase().includes(term))
+  );
+
+  matches = matches.slice().sort((a, b) => b['최종개정일'].localeCompare(a['최종개정일']));
+
+  metaWrap.style.display = 'block';
+  shownQueryEl.textContent = raw;
+  countNumEl.textContent = matches.length;
+
+  if(matches.length === 0){
+    resultsEl.innerHTML = '<div class="empty"><span class="mark">검색 결과가 없습니다</span>다른 검색어를 입력해 주세요.</div>';
+    return;
+  }
+
+  const mostRecentDate = matches[0]['최종개정일'];
+
+  resultsEl.innerHTML = matches.map(g => {
+    const isRecent = g['최종개정일'] === mostRecentDate;
+    const kwHtml = g['키워드'].map(k => {
+      const hit = k.toLowerCase().includes(term);
+      return `<span class="${hit ? 'hit' : ''}">${escapeHtml(k)}</span>`;
+    }).join('');
+
+    return `
+      <div class="card ${isRecent ? 'recent' : ''}">
+        <div class="card-top">
+          <h3>${highlight(g['지침명'], raw)}</h3>
+          <span class="num">${escapeHtml(g['지침번호'])}</span>
+        </div>
+        <div class="card-info">
+          <span class="item"><b>담당부서</b> · ${escapeHtml(g['담당부서'])}</span>
+          <span class="item"><b>최종개정일</b> · ${escapeHtml(g['최종개정일'])}</span>
+        </div>
+        <div class="card-kw">${kwHtml}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+searchBtn.addEventListener('click', runSearch);
+queryInput.addEventListener('keydown', e => {
+  if(e.key === 'Enter') runSearch();
+});
+</script>
+
+</body>
+</html>
